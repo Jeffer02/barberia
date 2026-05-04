@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barbería El Alto | Reservas</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<div class="contenedor">
+    <div id="seccion-auth">
+        <h2><i class="fas fa-scissors"></i> El Alto Barber</h2>
+        <div class="auth-tabs">
+            <div class="auth-tab activa" id="tab-l" onclick="tab('login')">Entrar</div>
+            <div class="auth-tab" id="tab-r" onclick="tab('reg')">Nuevo Cliente</div>
+        </div>
+        
+        <div id="f-login" class="auth-form">
+            <input type="email" id="l-email" placeholder="Correo electrónico">
+            <input type="password" id="l-pass" placeholder="Contraseña">
+            <button class="btn-main" onclick="login()"><i class="fas fa-sign-in-alt"></i> Iniciar Sesión</button>
+        </div>
+
+        <div id="f-reg" class="auth-form hidden">
+            <input type="text" id="r-nom" placeholder="Nombre completo">
+            <input type="email" id="r-email" placeholder="Correo electrónico">
+            <input type="password" id="r-pass" placeholder="Crear contraseña">
+            <button class="btn-main" onclick="registro()"><i class="fas fa-user-plus"></i> Crear Mi Cuenta</button>
+        </div>
+    </div>
+
+    <div id="seccion-app" class="hidden">
+        <div class="user-header">
+            <span id="saludo" style="font-weight: bold;"></span>
+            <button class="btn-logout" onclick="salir()">Salir</button>
+        </div>
+
+        <div class="caja-mis-citas">
+            <span style="font-size: 13px; color: var(--gold); font-weight: bold;">
+                <i class="fas fa-calendar-check"></i> Tus próximas citas:
+            </span>
+            <div id="lista-citas"></div>
+        </div>
+
+        <h3>1. Elige tu Estilo</h3>
+        <div id="servicios" class="catalogo"></div>
+
+        <h3>2. Fecha y Hora</h3>
+        <input type="date" id="fecha" onchange="getHoras()">
+        <div id="horarios"></div>
+    </div>
+</div>
+
+<div id="modal-confirmar" class="hidden" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); display:flex; justify-content:center; align-items:center; z-index:1000;">
+    <div style="background:#1e1e1e; padding:30px; border-radius:20px; border:1px solid #d4af37; text-align:center; max-width:320px; width:90%; color:white;">
+        <i class="fas fa-clock" style="font-size:40px; color:#d4af37; margin-bottom:15px;"></i>
+        <h3 style="margin:0 0 10px 0; color:#d4af37;">¿Confirmar Cita?</h3>
+        <p id="detalles-cita" style="font-size:14px; color:#a0a0a0; margin-bottom:25px; line-height:1.5;"></p>
+        <div style="display:flex; gap:10px;">
+            <button class="btn-main" id="confirmar-si" style="flex:1; padding:12px;">SÍ, RESERVAR</button>
+            <button onclick="cerrarModal()" style="flex:1; background:transparent; color:white; border:1px solid #444; border-radius:10px; cursor:pointer; font-weight:bold;">NO</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let uId = localStorage.getItem("usuario_id"), sId = null;
+    let tempFecha, tempHora;
+
+    document.addEventListener("DOMContentLoaded", () => {
+        if(uId) showApp();
+        // Bloquear días pasados en el calendario
+        document.getElementById('fecha').setAttribute('min', new Date().toISOString().split('T')[0]);
+    });
+
+    function tab(t){
+        document.getElementById('f-login').classList.toggle('hidden', t==='reg');
+        document.getElementById('f-reg').classList.toggle('hidden', t==='login');
+        document.getElementById('tab-l').classList.toggle('activa', t==='login');
+        document.getElementById('tab-r').classList.toggle('activa', t==='reg');
+    }
+
+    function showApp(){
+        document.getElementById('seccion-auth').classList.add('hidden');
+        document.getElementById('seccion-app').classList.remove('hidden');
+        document.getElementById('saludo').innerText = "Bienvenido, " + localStorage.getItem("usuario_nombre");
+        loadServs(); 
+        loadCitas();
+    }
+
+    function loadServs(){
+        fetch('gestion_servicios.php').then(r=>r.json()).then(data=>{
+            let html = '';
+            data.forEach(s=>{
+                html += `<div class="card" id="s-${s.id}" onclick="selS(${s.id})">
+                    <img src="uploads/${s.foto}" onerror="this.src='https://via.placeholder.com/150?text=Corte'">
+                    <h4>${s.nombre}</h4><p>S/ ${s.precio}</p></div>`;
+            });
+            document.getElementById('servicios').innerHTML = html;
+        });
+    }
+
+    function selS(id){
+        sId = id;
+        document.querySelectorAll('.card').forEach(c=>c.classList.remove('selected'));
+        document.getElementById('s-'+id).classList.add('selected');
+    }
+
+    // --- LÓGICA DE HORARIOS CON BLOQUEO DE TIEMPO PASADO ---
+    function getHoras(){
+        let f = document.getElementById('fecha').value;
+        if(!f) return;
+
+        fetch('obtener_horas.php?fecha='+f).then(r=>r.json()).then(res=>{
+            let html = '';
+            let ahora = new Date();
+            
+            // Formatear fecha de hoy para comparar (YYYY-MM-DD)
+            let hoyStr = ahora.getFullYear() + '-' + 
+                         String(ahora.getMonth() + 1).padStart(2, '0') + '-' + 
+                         String(ahora.getDate()).padStart(2, '0');
+            
+            // Convertir hora actual a minutos totales (hora * 60 + minutos)
+            let minActual = (ahora.getHours() * 60) + ahora.getMinutes();
+
+            for(let i = 540; i <= 1080; i += 30){
+                let h = Math.floor(i/60), m = i%60;
+                let hStr = (h<10?'0'+h:h)+':'+(m===0?'00':m)+':00';
+                
+                let ocupada = res.includes(hStr);
+                // Bloquear si la fecha es hoy y la hora ya pasó (con margen de 10 min)
+                let yaPaso = (f === hoyStr && i <= (minActual + 10));
+
+                if(ocupada || yaPaso) {
+                    let etiqueta = yaPaso && !ocupada ? "PASADO" : hStr.substring(0,5);
+                    html += `<button class="btn-no" disabled>${etiqueta}</button>`;
+                } else {
+                    html += `<button class="btn-ok" onclick="abrirModal('${f}','${hStr}')">${hStr.substring(0,5)}</button>`;
+                }
+            }
+            document.getElementById('horarios').innerHTML = html;
+        });
+    }
+
+    function abrirModal(f, h) {
+        if(!sId) return alert("Selecciona un estilo de corte primero.");
+        tempFecha = f; tempHora = h;
+        document.getElementById('detalles-cita').innerHTML = `Tu cita será el día:<br><b>${f}</b><br>a las <b>${h.substring(0,5)} hs</b>.`;
+        document.getElementById('modal-confirmar').classList.remove('hidden');
+        
+        document.getElementById('confirmar-si').onclick = function() {
+            ejecutarReserva(tempFecha, tempHora);
+        };
+    }
+
+    function cerrarModal() {
+        document.getElementById('modal-confirmar').classList.add('hidden');
+    }
+
+    function ejecutarReserva(f, h){
+        fetch('guardar_cita.php', {
+            method:'POST',
+            body: JSON.stringify({
+                usuario_id: uId, servicio_id: sId, fecha: f, hora: h, 
+                nombre_reserva: localStorage.getItem("usuario_nombre"), celular: ''
+            })
+        }).then(r=>r.json()).then(d=>{
+            cerrarModal();
+            alert(d.mensaje); 
+            if(d.exito) location.reload();
+        });
+    }
+
+    function loadCitas(){
+        fetch('obtener_mis_citas.php?usuario_id='+uId).then(r=>r.json()).then(data=>{
+            let html = '';
+            if(data.length === 0) html = '<p style="font-size:12px; color:#666; text-align:center;">No tienes citas activas.</p>';
+            data.forEach(c=>{
+                html += `<div class="cita-item">
+                    <div><b>${c.nombre_corte}</b><br><small>${c.fecha_hora}</small></div>
+                    <span style="color:#d4af37; font-weight:bold; font-size:11px;">${c.estado.toUpperCase()}</span>
+                </div>`;
+            });
+            document.getElementById('lista-citas').innerHTML = html;
+        });
+    }
+
+    function login(){
+        let e = document.getElementById('l-email').value, p = document.getElementById('l-pass').value;
+        fetch('login_manual.php', {
+            method:'POST',
+            body: JSON.stringify({email: e, password: p})
+        }).then(r=>r.json()).then(d=>{
+            if(d.exito){
+                localStorage.setItem("usuario_id", d.usuario_id);
+                localStorage.setItem("usuario_nombre", d.nombre);
+                location.reload();
+            } else alert(d.mensaje);
+        });
+    }
+
+    function registro(){
+        let n = document.getElementById('r-nom').value, e = document.getElementById('r-email').value, p = document.getElementById('r-pass').value;
+        fetch('registro.php', {
+            method:'POST',
+            body: JSON.stringify({nombre: n, email: e, password: p})
+        }).then(r=>r.json()).then(d=>{ 
+            alert(d.mensaje); if(d.exito) tab('login'); 
+        });
+    }
+
+    function salir(){ localStorage.clear(); location.reload(); }
+</script>
+</body>
+</html>

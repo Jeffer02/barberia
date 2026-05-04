@@ -1,0 +1,71 @@
+:root {
+            --gold: #d4af37;
+            --gold-dark: #b8860b;
+            --dark: #121212;
+            --dark-card: #1e1e1e;
+            --text-light: #f4f4f4;
+            --text-muted: #a0a0a0;
+            --success: #28a745;
+        }
+
+        /* ESTILOS GENERALES */
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--dark);
+            color: var(--text-light);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .contenedor {
+            width: 100%;
+            max-width: 500px;
+            background: var(--dark-card);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid rgba(212, 175, 55, 0.1);
+        }
+
+        h2, h3 { text-align: center; color: var(--gold); text-transform: uppercase; letter-spacing: 2px; }
+
+        .hidden { display: none !important; }
+
+        /* AUTENTICACIÓN */
+        .auth-tabs { display: flex; gap: 10px; margin-bottom: 25px; background: rgba(255,255,255,0.05); padding: 5px; border-radius: 12px; }
+        .auth-tab { flex: 1; text-align: center; padding: 12px; cursor: pointer; border-radius: 10px; transition: 0.3s; font-weight: bold; color: var(--text-muted); }
+        .auth-tab.activa { background: var(--gold); color: var(--dark); }
+
+        .auth-form { display: flex; flex-direction: column; gap: 15px; }
+        .auth-form input {
+            background: #2a2a2a; border: 1px solid #333; padding: 15px; border-radius: 10px; color: white; outline: none; transition: 0.3s;
+        }
+        .auth-form input:focus { border-color: var(--gold); }
+        .btn-main { background: var(--gold); color: var(--dark); border: none; padding: 15px; border-radius: 10px; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 16px; }
+        .btn-main:hover { background: var(--gold-dark); transform: scale(1.02); }
+
+        /* PERFIL Y CITAS PENDIENTES */
+        .user-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 15px; }
+        .caja-mis-citas { background: rgba(212, 175, 55, 0.05); border: 1px dashed var(--gold); border-radius: 15px; padding: 15px; margin-bottom: 25px; }
+        .cita-item { background: #2a2a2a; margin-top: 10px; padding: 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--gold); }
+        .cita-item small { color: var(--text-muted); }
+
+        /* CATÁLOGO DE SERVICIOS */
+        .catalogo { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+        .card { background: #2a2a2a; border-radius: 15px; overflow: hidden; cursor: pointer; transition: 0.3s; border: 2px solid transparent; text-align: center; padding-bottom: 10px; }
+        .card img { width: 100%; height: 120px; object-fit: cover; }
+        .card.selected { border-color: var(--gold); background: rgba(212, 175, 55, 0.1); }
+        .card h4 { margin: 10px 0 5px; font-size: 14px; }
+        .card p { margin: 0; color: var(--gold); font-weight: bold; }
+
+        /* FECHA Y HORARIOS */
+        input[type="date"] { background: #2a2a2a; color: white; border: 1px solid #333; padding: 12px; width: 100%; border-radius: 10px; box-sizing: border-box; margin-top: 10px; }
+        #horarios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+        #horarios button { padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-ok { background: #333; color: var(--gold); border: 1px solid var(--gold) !important; }
+        .btn-ok:hover { background: var(--gold); color: var(--dark); }
+        .btn-no { background: #1a1a1a; color: #444; cursor: not-allowed; }
+
+        .btn-logout { background: transparent; color: var(--danger); border: 1px solid #e74c3c; padding: 5px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; }
